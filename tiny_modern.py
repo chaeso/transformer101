@@ -129,6 +129,16 @@ def balance(M, times=20):
     return M
 # [/mhc]
 
+# [follow] 쪽지 따라가기: 손으로 만든 층 하나를 몇 번이고 다시 지나간다
+def follow(notes, start, times):
+    K = torch.eye(len(notes))          # 이름표: 서랍 번호
+    V = torch.eye(len(notes))[notes]   # 내용: 쪽지에 적힌 번호
+    x = K[start]                       # 지금 손에 든 번호
+    for _ in range(times):
+        x = F.softmax(10 * x @ K.T, dim=-1) @ V   # 늘 같은 K, V
+    return x.argmax().item()
+# [/follow]
+
 # [loop] 같은 층을 또 지나가기
 def looped(x, blocks, a, b, times=2):
     for block in blocks[:a]: x = block(x)
@@ -247,6 +257,7 @@ if __name__ == "__main__":
     print(f"mHC: 60층 뒤 합: 그냥 섞기 {raw.sum() / x0.sum():,.0f}배, 합을 맞춘 섞기 {bal.sum() / x0.sum():.2f}배")
 
     blocks = [nn.Linear(4, 4) for _ in range(6)]
+    print("쪽지: 3번 서랍에서 네 장 따라가면", follow([4, 6, 7, 5, 2, 0, 3, 1], 2, 4) + 1, "번 서랍")
     print("반복: 층 6개로 9번 계산, 출력", tuple(looped(torch.randn(2, 4), blocks, 2, 5).shape))
     print("골라 읽기: 지난 층 5개를 한 줄로, 출력", tuple(attn_res(torch.randn(5, C), torch.randn(C)).shape))
     ids = torch.tensor([11, 42, 7, 11, 42])
